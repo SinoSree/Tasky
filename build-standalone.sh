@@ -51,6 +51,7 @@ src/components/FilterBar.jsx
 src/components/UserMenu.jsx
 src/components/RegisterForm.jsx
 src/components/OtpScreen.jsx
+src/components/ForgotPassword.jsx
 src/components/LoginScreen.jsx
 src/components/Sidebar.jsx
 src/components/Topbar.jsx

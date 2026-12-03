@@ -20,12 +20,13 @@ const otpTokenSchema = new mongoose.Schema(
       index: true,
     },
 
-    // What this code is for. Only email verification today, but naming it
-    // means a future "reset password" code needs no schema change.
+    // What this code is for. Codes of different purposes never mix: a
+    // verification code cannot be used to reset a password, because
+    // every lookup filters on this field.
     purpose: {
       type: String,
       required: true,
-      enum: ['email_verification'],
+      enum: ['email_verification', 'password_reset'],
       default: 'email_verification',
     },
 

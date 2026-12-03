@@ -145,6 +145,37 @@ export function AuthProvider({ children }) {
     return { ok: true };
   }, []);
 
+  // Ask for a password-reset code. The reply is deliberately the same
+  // whether or not the account exists, so nothing here reveals that either.
+  const requestPasswordReset = useCallback(async (email) => {
+    setError(''); setNotice('');
+    const result = await apiPost('/api/auth/forgot-password', { email });
+
+    if (!result.ok) {
+      setError(result.error);
+      return { ok: false, retryAfterSeconds: result.retryAfterSeconds };
+    }
+
+    setNotice(result.data.message);
+    return { ok: true };
+  }, []);
+
+  // Submit the code and the new password together.
+  const submitPasswordReset = useCallback(async (values) => {
+    setError(''); setNotice('');
+    const result = await apiPost('/api/auth/reset-password', values);
+
+    if (!result.ok) {
+      setError(result.error);
+      return { ok: false, fieldErrors: result.fieldErrors, reason: result.reason };
+    }
+
+    // No session is created, on purpose: signing in once with the new
+    // password proves it was understood and not mistyped.
+    setNotice(result.data.message);
+    return { ok: true };
+  }, []);
+
   // --- actions shared across modes ----------------------------------------
 
   // In API mode `emailOrIdentifier` may be an email OR a mobile number —
@@ -266,11 +297,13 @@ export function AuthProvider({ children }) {
     displayName,
     signIn, signUp, signInDemo, signOut, resetPassword,
     register, verifyEmail, resendOtp,
+    requestPasswordReset, submitPasswordReset,
     setPendingEmail,
     clearMessages: () => { setError(''); setNotice(''); },
   }), [user, loading, error, notice, cloud, api, mode, pendingEmail, displayName,
        signIn, signUp, signInDemo, signOut, resetPassword,
-       register, verifyEmail, resendOtp]);
+       register, verifyEmail, resendOtp,
+       requestPasswordReset, submitPasswordReset]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

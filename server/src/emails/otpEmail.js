@@ -120,3 +120,49 @@ export function buildOtpEmail({ username, code, ttlMinutes }) {
 
   return { subject, text, html };
 }
+
+/**
+ * The password-reset email.
+ *
+ * Same layout as the verification one, different words. The wording matters:
+ * someone receiving this who did NOT ask for it must understand that nothing
+ * has happened yet and that ignoring it is safe — that line is the only
+ * warning a person gets if someone else is trying to take their account.
+ */
+export function buildResetEmail({ username, code, ttlMinutes }) {
+  const base = buildOtpEmail({ username, code, ttlMinutes });
+
+  const subject = `${code} is your Taskly password reset code`;
+
+  const text = [
+    `Hi ${username},`,
+    '',
+    `Your Taskly password reset code is ${code}`,
+    '',
+    `It expires in ${ttlMinutes} minutes and can only be used once.`,
+    '',
+    'If you did not ask to reset your password, ignore this email —',
+    'your password has not been changed and nobody can change it',
+    'without this code.',
+    '',
+    '— Taskly',
+  ].join('\n');
+
+  const html = base.html
+    .replace('<title>' + base.subject + '</title>', '<title>' + subject + '</title>')
+    .replace('Confirm your email', 'Reset your password')
+    .replace(
+      `Hi ${username}, enter this code in Taskly to finish setting up your account.`,
+      `Hi ${username}, enter this code in Taskly to choose a new password.`
+    )
+    .replace(
+      "Didn't create a Taskly account? You can safely ignore this email —\n                nobody can access the account without this code.",
+      "Didn't ask to reset your password? Ignore this email — your password\n                has not been changed, and nobody can change it without this code."
+    )
+    .replace(
+      `Your code is ${code}. It expires in ${ttlMinutes} minutes.`,
+      `Your password reset code is ${code}. It expires in ${ttlMinutes} minutes.`
+    );
+
+  return { subject, text, html };
+}

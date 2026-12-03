@@ -16,6 +16,7 @@ import { setAuthCookie, clearAuthCookie } from '../middleware/requireAuth.js';
 import { ApiError } from '../middleware/errorHandler.js';
 import {
   registerSchema, verifyEmailSchema, resendOtpSchema, loginSchema,
+  forgotPasswordSchema, resetPasswordSchema,
   validate, parseIdentifier,
 } from '../validators/authSchemas.js';
 import { env } from '../config/env.js';
@@ -210,6 +211,94 @@ export async function resendOtp(req, res) {
   }
 
   res.status(200).json({ ...vagueSuccess, expiresAt: result.expiresAt });
+}
+
+// ---------------------------------------------------------------------------
+// POST /api/auth/forgot-password
+//
+// Sends a reset code. Answers the same way whether or not the account
+// exists, so this cannot be used to find out which emails are registered.
+// ---------------------------------------------------------------------------
+export async function forgotPassword(req, res) {
+  const { data, fieldErrors } = validate(forgotPasswordSchema, req.body);
+  if (fieldErrors) {
+    return res.status(400).json({ ok: false, error: 'Enter a valid email address.', fieldErrors });
+  }
+
+  const user = await User.findOne({ email: data.email });
+
+  const vagueSuccess = {
+    ok: true,
+    message: 'If that email has an account, a reset code is on its way.',
+  };
+
+  // An unverified account cannot reset either: letting it would be a way to
+  // take over an address you never proved you own.
+  if (!user || !user.isEmailVerified) {
+    return res.status(200).json(vagueSuccess);
+  }
+
+  const result = await issueOtp({ user, purpose: 'password_reset' });
+
+  if (!result.ok) {
+    // Delivery failure is the server's fault and must not be dressed up as
+    // success — otherwise the user waits for an email that never left.
+    if (result.reason === 'mail_failed') {
+      return res.status(502).json({ ok: false, error: result.message, reason: result.reason });
+    }
+    return res.status(429).json({
+      ok: false,
+      error: result.message,
+      reason: result.reason,
+      retryAfterSeconds: result.retryAfterSeconds,
+    });
+  }
+
+  res.status(200).json({ ...vagueSuccess, expiresAt: result.expiresAt });
+}
+
+// ---------------------------------------------------------------------------
+// POST /api/auth/reset-password
+// ---------------------------------------------------------------------------
+export async function resetPassword(req, res) {
+  const { data, fieldErrors } = validate(resetPasswordSchema, req.body);
+  if (fieldErrors) {
+    return res.status(400).json({ ok: false, error: 'Please correct the highlighted fields.', fieldErrors });
+  }
+
+  const user = await User.findOne({ email: data.email }).select('+passwordHash');
+
+  // Vague on purpose, for the same reason as above.
+  if (!user || !user.isEmailVerified) {
+    return res.status(400).json({ ok: false, error: 'That code is not valid.' });
+  }
+
+  const result = await verifyOtp({ user, code: data.code, purpose: 'password_reset' });
+
+  if (!result.ok) {
+    const status = result.reason === 'too_many_attempts' ? 429 : 400;
+    return res.status(status).json({
+      ok: false,
+      error: result.message,
+      reason: result.reason,
+      ...(result.attemptsRemaining !== undefined && { attemptsRemaining: result.attemptsRemaining }),
+    });
+  }
+
+  user.passwordHash = await User.hashPassword(data.password);
+
+  // Someone resetting a password may be locked out after failed attempts, or
+  // may be recovering from someone else's attempts. Clear both counters.
+  user.failedLoginCount = 0;
+  user.lockedUntil = null;
+  await user.save();
+
+  // Every outstanding code for this user is now void, whatever it was for.
+  await OtpToken.deleteMany({ userId: user._id });
+
+  // Deliberately NOT signed in here. A reset should be followed by typing
+  // the new password once, which proves it was taken in and not mistyped.
+  res.status(200).json({ ok: true, message: 'Password changed. You can sign in now.' });
 }
 
 // ---------------------------------------------------------------------------

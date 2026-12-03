@@ -18,7 +18,7 @@ import bcrypt from 'bcryptjs';
 import { OtpToken } from '../models/OtpToken.js';
 import { env } from '../config/env.js';
 import { sendMail } from './mailer.js';
-import { buildOtpEmail } from '../emails/otpEmail.js';
+import { buildOtpEmail, buildResetEmail } from '../emails/otpEmail.js';
 
 // Fewer rounds than a password: a code lives five minutes and we verify it
 // on every attempt. 10 is still far beyond what brute force can chew through
@@ -42,11 +42,11 @@ function generateCode(length = env.otp.length) {
  * How many codes we have sent this user in the last hour, and when the most
  * recent one went out. Used for the two resend limits.
  */
-async function getSendWindow(userId) {
+async function getSendWindow(userId, purpose) {
   const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
   const recent = await OtpToken.find({
     userId,
-    purpose: 'email_verification',
+    purpose,
     createdAt: { $gte: oneHourAgo },
   })
     .sort({ createdAt: -1 })
@@ -62,9 +62,9 @@ async function getSendWindow(userId) {
  * `enforceCooldown` is false for the code sent during registration (the user
  * has not asked for anything yet) and true for every explicit resend.
  */
-export async function issueOtp({ user, enforceCooldown = true }) {
+export async function issueOtp({ user, enforceCooldown = true, purpose = 'email_verification' }) {
   if (enforceCooldown) {
-    const { countThisHour, lastSentAt } = await getSendWindow(user._id);
+    const { countThisHour, lastSentAt } = await getSendWindow(user._id, purpose);
 
     if (countThisHour >= env.otp.maxSendsPerHour) {
       return {
@@ -92,7 +92,7 @@ export async function issueOtp({ user, enforceCooldown = true }) {
   // Any earlier code stops working the moment a new one is sent. Without
   // this, every resend would leave another valid code alive.
   await OtpToken.updateMany(
-    { userId: user._id, purpose: 'email_verification', consumedAt: null },
+    { userId: user._id, purpose, consumedAt: null },
     { $set: { consumedAt: new Date() } }
   );
 
@@ -102,12 +102,12 @@ export async function issueOtp({ user, enforceCooldown = true }) {
 
   const token = await OtpToken.create({
     userId: user._id,
-    purpose: 'email_verification',
+    purpose,
     codeHash,
     expiresAt,
   });
 
-  const { subject, text, html } = buildOtpEmail({
+  const { subject, text, html } = (purpose === 'password_reset' ? buildResetEmail : buildOtpEmail)({
     username: user.username,
     code,
     ttlMinutes: env.otp.ttlMinutes,
@@ -142,10 +142,10 @@ export async function issueOtp({ user, enforceCooldown = true }) {
  * Returns { ok: true } or { ok: false, reason, message }. The caller decides
  * what to say; this function decides what is true.
  */
-export async function verifyOtp({ user, code }) {
+export async function verifyOtp({ user, code, purpose = 'email_verification' }) {
   const token = await OtpToken.findOne({
     userId: user._id,
-    purpose: 'email_verification',
+    purpose,
     consumedAt: null,
   })
     .sort({ createdAt: -1 })

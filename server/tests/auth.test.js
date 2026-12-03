@@ -348,6 +348,84 @@ async function run() {
     res.data?.error === 'Invalid email or password.',
     'a different message here would reveal which emails are registered');
 
+  // ---------------------------------------------------------------- 18
+  scenario(18, 'Forgot password');
+  await call('/api/auth/logout', { method: 'POST' });
+
+  const mailsBeforeReset = capturedMails.length;
+  res = await call('/api/auth/forgot-password', { method: 'POST', body: { email: VALID.email } });
+  check('returns 200', res.status === 200, `got ${res.status}`);
+  check('a reset email was sent', capturedMails.length === mailsBeforeReset + 1);
+  check('it is a RESET email, not a verification one',
+    /reset/i.test(capturedMails.at(-1)?.subject || ''),
+    `subject was "${capturedMails.at(-1)?.subject}"`);
+
+  res = await call('/api/auth/forgot-password', { method: 'POST', body: { email: 'nobody@example.com' } });
+  check('an unknown address gets the same vague reply', res.status === 200,
+    'a different answer would reveal which emails are registered');
+
+  // ---------------------------------------------------------------- 19
+  scenario(19, 'Reset the password with the code');
+  const resetCode = codeFromEmail(VALID.email);
+  const NEW_PASSWORD = '87654321';
+
+  res = await call('/api/auth/reset-password', {
+    method: 'POST',
+    body: { email: VALID.email, code: '000000', password: NEW_PASSWORD, confirmPassword: NEW_PASSWORD },
+  });
+  check('a wrong code is refused', res.status === 400, `got ${res.status}`);
+
+  res = await call('/api/auth/reset-password', {
+    method: 'POST',
+    body: { email: VALID.email, code: resetCode, password: 'abcd1234', confirmPassword: 'abcd1234' },
+  });
+  check('the new password must still be digits only',
+    res.status === 400 && Boolean(res.data?.fieldErrors?.password), `got ${res.status}`);
+
+  res = await call('/api/auth/reset-password', {
+    method: 'POST',
+    body: { email: VALID.email, code: resetCode, password: NEW_PASSWORD, confirmPassword: '11111111' },
+  });
+  check('mismatched confirmation is refused',
+    res.status === 400 && Boolean(res.data?.fieldErrors?.confirmPassword), `got ${res.status}`);
+
+  res = await call('/api/auth/reset-password', {
+    method: 'POST',
+    body: { email: VALID.email, code: resetCode, password: NEW_PASSWORD, confirmPassword: NEW_PASSWORD },
+  });
+  check('a correct code changes the password', res.status === 200,
+    `got ${res.status} ${res.data?.error || ''}`);
+  check('no session is created by the reset itself', !cookieJar.includes('taskly_session'),
+    'signing in once with the new password is what proves it was taken in');
+
+  // ---------------------------------------------------------------- 20
+  scenario(20, 'After the reset');
+  res = await call('/api/auth/login', {
+    method: 'POST', body: { identifier: VALID.email, password: NEW_PASSWORD },
+  });
+  check('the NEW password works', res.status === 200, `got ${res.status}`);
+
+  await call('/api/auth/logout', { method: 'POST' });
+  res = await call('/api/auth/login', {
+    method: 'POST', body: { identifier: VALID.email, password: VALID.password },
+  });
+  check('the OLD password no longer works', res.status === 401, `got ${res.status}`);
+
+  res = await call('/api/auth/reset-password', {
+    method: 'POST',
+    body: { email: VALID.email, code: resetCode, password: '55555555', confirmPassword: '55555555' },
+  });
+  check('the reset code cannot be used twice', res.status !== 200, `got ${res.status}`);
+
+  check('no reset codes are left behind',
+    (await OtpToken.countDocuments({ purpose: 'password_reset', consumedAt: null })) === 0);
+
+  // Put it back, so later checks use the password they expect.
+  res = await call('/api/auth/login', {
+    method: 'POST', body: { identifier: VALID.email, password: NEW_PASSWORD },
+  });
+  VALID.password = NEW_PASSWORD;
+
   // --- extras worth proving -------------------------------------------------
   scenario('+', 'Additional checks');
   res = await call('/api/auth/login', {

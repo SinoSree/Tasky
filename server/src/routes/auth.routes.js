@@ -21,6 +21,12 @@ authRouter.post('/verify-email', otpVerifyLimiter, asyncRoute(auth.verifyEmail))
 authRouter.post('/resend-otp',   otpResendLimiter, asyncRoute(auth.resendOtp));
 authRouter.post('/login',        loginLimiter,     asyncRoute(auth.login));
 
+// Password reset. Asking for a code is limited like a resend; submitting
+// one is limited like a verification, because each is the same kind of
+// guessable target.
+authRouter.post('/forgot-password', otpResendLimiter, asyncRoute(auth.forgotPassword));
+authRouter.post('/reset-password',  otpVerifyLimiter, asyncRoute(auth.resetPassword));
+
 // Logout needs no sign-in check: clearing a cookie that isn't there is
 // harmless, and failing here would strand someone with a broken session.
 authRouter.post('/logout', asyncRoute(auth.logout));

@@ -110,6 +110,24 @@ export const resendOtpSchema = z.object({
 
 // Login accepts an email OR a mobile number in one field, so we cannot use
 // either rule directly. We work out which it is, then normalise.
+export const forgotPasswordSchema = z.object({
+  email,
+});
+
+// Resetting needs the code AND the new password together, so the password
+// rules are reused rather than rewritten — one definition, no drift.
+export const resetPasswordSchema = z
+  .object({
+    email,
+    code: otpCode,
+    password,
+    confirmPassword: z.string({ error: 'Confirm your password.' }),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Passwords do not match.',
+    path: ['confirmPassword'],
+  });
+
 export const loginSchema = z.object({
   identifier: z
     .string({ error: 'Enter your email or mobile number.' })

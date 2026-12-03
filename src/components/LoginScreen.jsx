@@ -14,6 +14,7 @@ import Button from './Button.jsx';
 import Icon from './Icon.jsx';
 import RegisterForm from './RegisterForm.jsx';
 import OtpScreen from './OtpScreen.jsx';
+import ForgotPassword from './ForgotPassword.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export default function LoginScreen() {
@@ -58,7 +59,16 @@ export default function LoginScreen() {
     signInDemo(demoName);
   };
 
-  // --- API mode: the code screen takes over the whole view ----------------
+  // --- API mode: these screens take over the whole view -------------------
+  if (api && mode === 'forgot') {
+    return (
+      <ForgotPassword
+        onCancel={() => { setMode('signin'); clearMessages(); }}
+        onDone={() => { setMode('signin'); setPassword(''); }}
+      />
+    );
+  }
+
   if (api && mode === 'verify' && pendingEmail) {
     return (
       <OtpScreen
@@ -122,6 +132,9 @@ export default function LoginScreen() {
               <div className="auth-links">
                 <button type="button" className="link-btn" onClick={() => switchMode('signup')}>
                   Create an account
+                </button>
+                <button type="button" className="link-btn" onClick={() => switchMode('forgot')}>
+                  Forgot password?
                 </button>
               </div>
             </form>
