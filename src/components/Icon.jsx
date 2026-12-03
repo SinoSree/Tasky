@@ -19,6 +19,7 @@ const PATHS = {
   check:     'M20 6 9 17l-5-5',
   chevronL:  'M15 18l-6-6 6-6',
   chevronR:  'M9 18l6-6-6-6',
+  chevronDown: 'M6 9l6 6 6-6',
   clock:     'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',
   alert:     'M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
   trending:  'M23 6l-9.5 9.5-5-5L1 18',

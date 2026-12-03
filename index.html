@@ -885,6 +885,68 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
 }
 .theme-toggle:hover { background: var(--gray-50); color: var(--gray-900); }
 .theme-toggle .icon { flex: none; }
+
+/* CUSTOM DROPDOWN ---------------------------------------------------------
+   Replaces <select>, whose open menu is drawn by the operating system and
+   cannot be themed. Everything here is ordinary HTML, so it follows the
+   theme tokens like the rest of the app. */
+.dropdown { position: relative; }
+
+.dropdown-trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  width: 100%; padding: 9px 11px;
+  background: var(--gray-0); color: var(--gray-900);
+  border: 1px solid var(--gray-300); border-radius: var(--radius);
+  font-family: var(--font); font-size: 13.5px; font-weight: 500;
+  text-align: left; cursor: pointer;
+  transition: border-color .14s, background .14s, box-shadow .14s;
+}
+.dropdown-trigger:hover:not(:disabled) { border-color: var(--gray-400); }
+.dropdown-trigger:focus-visible,
+.dropdown-trigger.is-open {
+  outline: none; border-color: var(--blue-500); box-shadow: var(--ring);
+}
+.dropdown-trigger:disabled { opacity: .55; cursor: not-allowed; }
+
+.dropdown-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dropdown-caret { flex: none; color: var(--gray-400); transition: transform .16s; }
+.dropdown-trigger.is-open .dropdown-caret { transform: rotate(180deg); }
+
+.dropdown-sm .dropdown-trigger { padding: 6.5px 10px; font-size: 12.5px; }
+
+.dropdown-menu {
+  position: absolute; z-index: 60; top: calc(100% + 5px); left: 0; min-width: 100%;
+  max-height: 264px; overflow-y: auto;
+  margin: 0; padding: 5px; list-style: none;
+  background: var(--gray-0);
+  border: 1px solid var(--gray-200); border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  animation: rise .14s cubic-bezier(.2,.8,.3,1);
+}
+
+.dropdown-option {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 10px; border-radius: var(--radius-sm);
+  font-size: 13px; color: var(--gray-700); white-space: nowrap;
+  cursor: pointer; user-select: none;
+}
+.dropdown-option-label { overflow: hidden; text-overflow: ellipsis; }
+.dropdown-option.is-selected { color: var(--gray-900); font-weight: 600; }
+.dropdown-option .icon { flex: none; color: var(--blue-600); }
+
+/* Highlight follows the keyboard AND the mouse, so there is only ever one
+   "current" row however you are driving it. */
+.dropdown-option.is-active { background: var(--gray-100); color: var(--gray-900); }
+
+:root[data-theme="dark"] .dropdown-trigger { background: #0f0f15; }
+:root[data-theme="dark"] .dropdown-menu {
+  background: #16161e;
+  background-image: var(--card-sheen);
+  box-shadow: var(--glow-ring), var(--shadow-lg);
+}
+:root[data-theme="dark"] .dropdown-option.is-active { background: var(--blue-50); }
+
+@media (max-width: 760px) { .dropdown-menu { max-height: 220px; } }
 </style>
 </head>
 <body>
@@ -2190,6 +2252,7 @@ const PATHS = {
   check:     'M20 6 9 17l-5-5',
   chevronL:  'M15 18l-6-6 6-6',
   chevronR:  'M9 18l6-6-6-6',
+  chevronDown: 'M6 9l6 6 6-6',
   clock:     'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',
   alert:     'M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
   trending:  'M23 6l-9.5 9.5-5-5L1 18',
@@ -2298,6 +2361,198 @@ function CategoryBadge({ category, categories }) {
       <span className="badge-dot" style={{ backgroundColor: item.color }} />
       {item.label}
     </span>
+  );
+}
+
+/* ===== src/components/Dropdown.jsx ===== */
+// ---------------------------------------------------------------------------
+// Dropdown.jsx — a select menu we draw ourselves.
+//
+// WHY NOT JUST USE <select>?
+// Because the open menu of a native <select> is drawn by the operating
+// system, not the page. On macOS it is an AppKit menu that follows the
+// System Settings appearance, so it stays light while the app is dark and
+// no CSS can reach it. Browsers expose no styling hook for it either.
+//
+// Drawing the menu in HTML is the only way to control how it looks. The
+// cost is that everything a native select gave us free has to be rebuilt:
+//
+//   - keyboard: arrows, Enter, Escape, Home/End, type-ahead
+//   - closing when you click elsewhere
+//   - telling screen readers what this is (role, aria-expanded, aria-selected)
+//
+// That is the honest trade. The markup below is the price of the theme.
+// ---------------------------------------------------------------------------
+
+function Dropdown({
+  value,
+  onChange,
+  options,              // [{ value, label }]
+  size = 'md',          // 'md' | 'sm'
+  ariaLabel,
+  id,
+  disabled = false,
+}) {
+  const [open, setOpen] = useState(false);
+  // Which row the keyboard is on. Separate from `value`: moving the
+  // highlight must not change the answer until you commit with Enter.
+  const [activeIndex, setActiveIndex] = useState(-1);
+
+  const rootRef = useRef(null);
+  const buttonRef = useRef(null);
+  const listRef = useRef(null);
+  const typeAhead = useRef({ text: '', at: 0 });
+
+  const selected = options.find((o) => o.value === value);
+  const selectedIndex = options.findIndex((o) => o.value === value);
+
+  const close = useCallback((refocus = true) => {
+    setOpen(false);
+    setActiveIndex(-1);
+    if (refocus) buttonRef.current?.focus();
+  }, []);
+
+  const commit = useCallback((index) => {
+    const option = options[index];
+    if (option) onChange(option.value);
+    close();
+  }, [options, onChange, close]);
+
+  // Close when a click lands outside. Listening on the document is the only
+  // way to hear about clicks this component never receives.
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const onPointerDown = (e) => {
+      if (!rootRef.current?.contains(e.target)) close(false);
+    };
+    // 'mousedown', not 'click': a click fires after the button's own
+    // handler, which would reopen the menu we just closed.
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [open, close]);
+
+  // Keep the highlighted row in view when arrowing through a long list.
+  useEffect(() => {
+    if (!open || activeIndex < 0) return;
+    const row = listRef.current?.children[activeIndex];
+    row?.scrollIntoView({ block: 'nearest' });
+  }, [open, activeIndex]);
+
+  const openMenu = (startAt = selectedIndex) => {
+    setOpen(true);
+    setActiveIndex(startAt >= 0 ? startAt : 0);
+  };
+
+  const handleKeyDown = (e) => {
+    if (disabled) return;
+
+    // Closed: these keys open it, the rest are left alone.
+    if (!open) {
+      if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) {
+        e.preventDefault();
+        openMenu();
+      }
+      return;
+    }
+
+    switch (e.key) {
+      case 'Escape':
+        e.preventDefault();
+        close();
+        break;
+      case 'Enter':
+      case ' ':
+        e.preventDefault();
+        commit(activeIndex);
+        break;
+      case 'ArrowDown':
+        e.preventDefault();
+        setActiveIndex((i) => (i + 1) % options.length);
+        break;
+      case 'ArrowUp':
+        e.preventDefault();
+        setActiveIndex((i) => (i - 1 + options.length) % options.length);
+        break;
+      case 'Home':
+        e.preventDefault();
+        setActiveIndex(0);
+        break;
+      case 'End':
+        e.preventDefault();
+        setActiveIndex(options.length - 1);
+        break;
+      case 'Tab':
+        // Moving on means abandoning the menu, not choosing from it.
+        close(false);
+        break;
+      default: {
+        // Type-ahead: typing "de" jumps to Design. Letters typed within a
+        // second of each other build up a search; after that it restarts.
+        if (e.key.length !== 1) return;
+        const now = Date.now();
+        const text = (now - typeAhead.current.at < 1000 ? typeAhead.current.text : '') + e.key.toLowerCase();
+        typeAhead.current = { text, at: now };
+
+        const found = options.findIndex((o) => o.label.toLowerCase().startsWith(text));
+        if (found >= 0) setActiveIndex(found);
+      }
+    }
+  };
+
+  const listId = id ? `${id}-list` : undefined;
+
+  return (
+    <div className={`dropdown ${size === 'sm' ? 'dropdown-sm' : ''}`} ref={rootRef}>
+      <button
+        type="button"
+        id={id}
+        ref={buttonRef}
+        className={`dropdown-trigger ${open ? 'is-open' : ''}`}
+        onClick={() => (open ? close() : openMenu())}
+        onKeyDown={handleKeyDown}
+        disabled={disabled}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        aria-label={ariaLabel}
+      >
+        <span className="dropdown-value">{selected ? selected.label : '—'}</span>
+        <Icon name="chevronDown" size={size === 'sm' ? 13 : 15} className="dropdown-caret" />
+      </button>
+
+      {open && (
+        <ul
+          id={listId}
+          ref={listRef}
+          className="dropdown-menu"
+          role="listbox"
+          aria-activedescendant={activeIndex >= 0 ? `${id || 'dd'}-opt-${activeIndex}` : undefined}
+          tabIndex={-1}
+        >
+          {options.map((option, index) => (
+            <li
+              key={option.value}
+              id={`${id || 'dd'}-opt-${index}`}
+              role="option"
+              aria-selected={option.value === value}
+              className={[
+                'dropdown-option',
+                index === activeIndex ? 'is-active' : '',
+                option.value === value ? 'is-selected' : '',
+              ].filter(Boolean).join(' ')}
+              // onMouseDown, not onClick: the document listener above fires
+              // on mousedown and would close the menu before a click landed.
+              onMouseDown={(e) => { e.preventDefault(); commit(index); }}
+              onMouseEnter={() => setActiveIndex(index)}
+            >
+              <span className="dropdown-option-label">{option.label}</span>
+              {option.value === value && <Icon name="check" size={13} />}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -2437,24 +2692,33 @@ function TaskForm({ initialTask, categories, members = [], onSubmit, onCancel })
       <div className="field-row">
         <div className="field">
           <label className="field-label" htmlFor="status">Status</label>
-          <select id="status" name="status" className="input select" value={form.status} onChange={handleChange}>
-            {STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-          </select>
+          <Dropdown
+            id="status" ariaLabel="Status"
+            value={form.status}
+            onChange={(v) => handleChange({ target: { name: 'status', value: v } })}
+            options={STATUSES.map((s) => ({ value: s.id, label: s.label }))}
+          />
         </div>
         <div className="field">
           <label className="field-label" htmlFor="priority">Priority</label>
-          <select id="priority" name="priority" className="input select" value={form.priority} onChange={handleChange}>
-            {PRIORITIES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-          </select>
+          <Dropdown
+            id="priority" ariaLabel="Priority"
+            value={form.priority}
+            onChange={(v) => handleChange({ target: { name: 'priority', value: v } })}
+            options={PRIORITIES.map((p) => ({ value: p.id, label: p.label }))}
+          />
         </div>
       </div>
 
       <div className="field-row">
         <div className="field">
           <label className="field-label" htmlFor="category">Category</label>
-          <select id="category" name="category" className="input select" value={form.category} onChange={handleChange}>
-            {categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-          </select>
+          <Dropdown
+            id="category" ariaLabel="Category"
+            value={form.category}
+            onChange={(v) => handleChange({ target: { name: 'category', value: v } })}
+            options={categories.map((c) => ({ value: c.id, label: c.label }))}
+          />
         </div>
         <div className="field">
           <label className="field-label" htmlFor="dueDate">Due date</label>
@@ -2464,10 +2728,13 @@ function TaskForm({ initialTask, categories, members = [], onSubmit, onCancel })
 
       <div className="field">
         <label className="field-label" htmlFor="assigneeId">Assigned to</label>
-        <select id="assigneeId" name="assigneeId" className="input select" value={form.assigneeId} onChange={handleChange}>
-          <option value="">Unassigned</option>
-          {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-        </select>
+        <Dropdown
+          id="assigneeId" ariaLabel="Assigned to"
+          value={form.assigneeId}
+          onChange={(v) => handleChange({ target: { name: 'assigneeId', value: v } })}
+          options={[{ value: '', label: 'Unassigned' },
+                    ...members.map((m) => ({ value: m.id, label: m.name }))]}
+        />
       </div>
 
       <div className="form-actions">
@@ -2638,36 +2905,46 @@ function FilterBar({ filters, onChange, categories, members = [], showStatus = t
 
       <div className="filter-selects">
         {showStatus && (
-          <select className="input select select-sm" value={filters.status} onChange={(e) => set('status', e.target.value)} aria-label="Filter by status">
-            <option value="all">All statuses</option>
-            {STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-          </select>
+          <Dropdown
+            size="sm" ariaLabel="Filter by status"
+            value={filters.status} onChange={(v) => set('status', v)}
+            options={[{ value: 'all', label: 'All statuses' },
+                      ...STATUSES.map((s) => ({ value: s.id, label: s.label }))]}
+          />
         )}
 
-        <select className="input select select-sm" value={filters.priority} onChange={(e) => set('priority', e.target.value)} aria-label="Filter by priority">
-          <option value="all">All priorities</option>
-          {PRIORITIES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-        </select>
+        <Dropdown
+          size="sm" ariaLabel="Filter by priority"
+          value={filters.priority} onChange={(v) => set('priority', v)}
+          options={[{ value: 'all', label: 'All priorities' },
+                    ...PRIORITIES.map((p) => ({ value: p.id, label: p.label }))]}
+        />
 
-        <select className="input select select-sm" value={filters.category} onChange={(e) => set('category', e.target.value)} aria-label="Filter by category">
-          <option value="all">All categories</option>
-          {categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-        </select>
+        <Dropdown
+          size="sm" ariaLabel="Filter by category"
+          value={filters.category} onChange={(v) => set('category', v)}
+          options={[{ value: 'all', label: 'All categories' },
+                    ...categories.map((c) => ({ value: c.id, label: c.label }))]}
+        />
 
-        <select className="input select select-sm" value={filters.assignee} onChange={(e) => set('assignee', e.target.value)} aria-label="Filter by assignee">
-          <option value="all">All assignees</option>
-          <option value="none">Unassigned</option>
-          {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-        </select>
+        <Dropdown
+          size="sm" ariaLabel="Filter by assignee"
+          value={filters.assignee} onChange={(v) => set('assignee', v)}
+          options={[{ value: 'all', label: 'All assignees' },
+                    { value: 'none', label: 'Unassigned' },
+                    ...members.map((m) => ({ value: m.id, label: m.name }))]}
+        />
 
         {showSort && (
-          <select className="input select select-sm" value={filters.sortBy} onChange={(e) => set('sortBy', e.target.value)} aria-label="Sort tasks">
-            <option value="newest">Newest first</option>
-            <option value="oldest">Oldest first</option>
-            <option value="dueDate">Due date</option>
-            <option value="priority">Priority</option>
-            <option value="title">Title A–Z</option>
-          </select>
+          <Dropdown
+            size="sm" ariaLabel="Sort tasks"
+            value={filters.sortBy} onChange={(v) => set('sortBy', v)}
+            options={[{ value: 'newest',   label: 'Newest first' },
+                      { value: 'oldest',   label: 'Oldest first' },
+                      { value: 'dueDate',  label: 'Due date' },
+                      { value: 'priority', label: 'Priority' },
+                      { value: 'title',    label: 'Title A–Z' }]}
+          />
         )}
       </div>
 

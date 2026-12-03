@@ -875,3 +875,65 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
 }
 .theme-toggle:hover { background: var(--gray-50); color: var(--gray-900); }
 .theme-toggle .icon { flex: none; }
+
+/* CUSTOM DROPDOWN ---------------------------------------------------------
+   Replaces <select>, whose open menu is drawn by the operating system and
+   cannot be themed. Everything here is ordinary HTML, so it follows the
+   theme tokens like the rest of the app. */
+.dropdown { position: relative; }
+
+.dropdown-trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  width: 100%; padding: 9px 11px;
+  background: var(--gray-0); color: var(--gray-900);
+  border: 1px solid var(--gray-300); border-radius: var(--radius);
+  font-family: var(--font); font-size: 13.5px; font-weight: 500;
+  text-align: left; cursor: pointer;
+  transition: border-color .14s, background .14s, box-shadow .14s;
+}
+.dropdown-trigger:hover:not(:disabled) { border-color: var(--gray-400); }
+.dropdown-trigger:focus-visible,
+.dropdown-trigger.is-open {
+  outline: none; border-color: var(--blue-500); box-shadow: var(--ring);
+}
+.dropdown-trigger:disabled { opacity: .55; cursor: not-allowed; }
+
+.dropdown-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dropdown-caret { flex: none; color: var(--gray-400); transition: transform .16s; }
+.dropdown-trigger.is-open .dropdown-caret { transform: rotate(180deg); }
+
+.dropdown-sm .dropdown-trigger { padding: 6.5px 10px; font-size: 12.5px; }
+
+.dropdown-menu {
+  position: absolute; z-index: 60; top: calc(100% + 5px); left: 0; min-width: 100%;
+  max-height: 264px; overflow-y: auto;
+  margin: 0; padding: 5px; list-style: none;
+  background: var(--gray-0);
+  border: 1px solid var(--gray-200); border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  animation: rise .14s cubic-bezier(.2,.8,.3,1);
+}
+
+.dropdown-option {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 10px; border-radius: var(--radius-sm);
+  font-size: 13px; color: var(--gray-700); white-space: nowrap;
+  cursor: pointer; user-select: none;
+}
+.dropdown-option-label { overflow: hidden; text-overflow: ellipsis; }
+.dropdown-option.is-selected { color: var(--gray-900); font-weight: 600; }
+.dropdown-option .icon { flex: none; color: var(--blue-600); }
+
+/* Highlight follows the keyboard AND the mouse, so there is only ever one
+   "current" row however you are driving it. */
+.dropdown-option.is-active { background: var(--gray-100); color: var(--gray-900); }
+
+:root[data-theme="dark"] .dropdown-trigger { background: #0f0f15; }
+:root[data-theme="dark"] .dropdown-menu {
+  background: #16161e;
+  background-image: var(--card-sheen);
+  box-shadow: var(--glow-ring), var(--shadow-lg);
+}
+:root[data-theme="dark"] .dropdown-option.is-active { background: var(--blue-50); }
+
+@media (max-width: 760px) { .dropdown-menu { max-height: 220px; } }

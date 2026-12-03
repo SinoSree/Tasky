@@ -41,6 +41,7 @@ src/components/Icon.jsx
 src/components/Avatar.jsx
 src/components/Button.jsx
 src/components/Badge.jsx
+src/components/Dropdown.jsx
 src/components/Modal.jsx
 src/components/ConfirmDialog.jsx
 src/components/EmptyState.jsx

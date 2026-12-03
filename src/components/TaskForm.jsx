@@ -7,6 +7,7 @@
 // ---------------------------------------------------------------------------
 import React, { useState } from 'react';
 import Button from './Button.jsx';
+import Dropdown from './Dropdown.jsx';
 import { STATUSES, PRIORITIES } from '../lib/constants.js';
 
 // A blank task, used when creating rather than editing.
@@ -57,24 +58,33 @@ export default function TaskForm({ initialTask, categories, members = [], onSubm
       <div className="field-row">
         <div className="field">
           <label className="field-label" htmlFor="status">Status</label>
-          <select id="status" name="status" className="input select" value={form.status} onChange={handleChange}>
-            {STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-          </select>
+          <Dropdown
+            id="status" ariaLabel="Status"
+            value={form.status}
+            onChange={(v) => handleChange({ target: { name: 'status', value: v } })}
+            options={STATUSES.map((s) => ({ value: s.id, label: s.label }))}
+          />
         </div>
         <div className="field">
           <label className="field-label" htmlFor="priority">Priority</label>
-          <select id="priority" name="priority" className="input select" value={form.priority} onChange={handleChange}>
-            {PRIORITIES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-          </select>
+          <Dropdown
+            id="priority" ariaLabel="Priority"
+            value={form.priority}
+            onChange={(v) => handleChange({ target: { name: 'priority', value: v } })}
+            options={PRIORITIES.map((p) => ({ value: p.id, label: p.label }))}
+          />
         </div>
       </div>
 
       <div className="field-row">
         <div className="field">
           <label className="field-label" htmlFor="category">Category</label>
-          <select id="category" name="category" className="input select" value={form.category} onChange={handleChange}>
-            {categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-          </select>
+          <Dropdown
+            id="category" ariaLabel="Category"
+            value={form.category}
+            onChange={(v) => handleChange({ target: { name: 'category', value: v } })}
+            options={categories.map((c) => ({ value: c.id, label: c.label }))}
+          />
         </div>
         <div className="field">
           <label className="field-label" htmlFor="dueDate">Due date</label>
@@ -84,10 +94,13 @@ export default function TaskForm({ initialTask, categories, members = [], onSubm
 
       <div className="field">
         <label className="field-label" htmlFor="assigneeId">Assigned to</label>
-        <select id="assigneeId" name="assigneeId" className="input select" value={form.assigneeId} onChange={handleChange}>
-          <option value="">Unassigned</option>
-          {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-        </select>
+        <Dropdown
+          id="assigneeId" ariaLabel="Assigned to"
+          value={form.assigneeId}
+          onChange={(v) => handleChange({ target: { name: 'assigneeId', value: v } })}
+          options={[{ value: '', label: 'Unassigned' },
+                    ...members.map((m) => ({ value: m.id, label: m.name }))]}
+        />
       </div>
 
       <div className="form-actions">

@@ -8,6 +8,7 @@
 // ---------------------------------------------------------------------------
 import React from 'react';
 import Icon from './Icon.jsx';
+import Dropdown from './Dropdown.jsx';
 import { STATUSES, PRIORITIES } from '../lib/constants.js';
 
 export default function FilterBar({ filters, onChange, categories, members = [], showStatus = true, showSort = true, resultCount }) {
@@ -30,36 +31,46 @@ export default function FilterBar({ filters, onChange, categories, members = [],
 
       <div className="filter-selects">
         {showStatus && (
-          <select className="input select select-sm" value={filters.status} onChange={(e) => set('status', e.target.value)} aria-label="Filter by status">
-            <option value="all">All statuses</option>
-            {STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-          </select>
+          <Dropdown
+            size="sm" ariaLabel="Filter by status"
+            value={filters.status} onChange={(v) => set('status', v)}
+            options={[{ value: 'all', label: 'All statuses' },
+                      ...STATUSES.map((s) => ({ value: s.id, label: s.label }))]}
+          />
         )}
 
-        <select className="input select select-sm" value={filters.priority} onChange={(e) => set('priority', e.target.value)} aria-label="Filter by priority">
-          <option value="all">All priorities</option>
-          {PRIORITIES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-        </select>
+        <Dropdown
+          size="sm" ariaLabel="Filter by priority"
+          value={filters.priority} onChange={(v) => set('priority', v)}
+          options={[{ value: 'all', label: 'All priorities' },
+                    ...PRIORITIES.map((p) => ({ value: p.id, label: p.label }))]}
+        />
 
-        <select className="input select select-sm" value={filters.category} onChange={(e) => set('category', e.target.value)} aria-label="Filter by category">
-          <option value="all">All categories</option>
-          {categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-        </select>
+        <Dropdown
+          size="sm" ariaLabel="Filter by category"
+          value={filters.category} onChange={(v) => set('category', v)}
+          options={[{ value: 'all', label: 'All categories' },
+                    ...categories.map((c) => ({ value: c.id, label: c.label }))]}
+        />
 
-        <select className="input select select-sm" value={filters.assignee} onChange={(e) => set('assignee', e.target.value)} aria-label="Filter by assignee">
-          <option value="all">All assignees</option>
-          <option value="none">Unassigned</option>
-          {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-        </select>
+        <Dropdown
+          size="sm" ariaLabel="Filter by assignee"
+          value={filters.assignee} onChange={(v) => set('assignee', v)}
+          options={[{ value: 'all', label: 'All assignees' },
+                    { value: 'none', label: 'Unassigned' },
+                    ...members.map((m) => ({ value: m.id, label: m.name }))]}
+        />
 
         {showSort && (
-          <select className="input select select-sm" value={filters.sortBy} onChange={(e) => set('sortBy', e.target.value)} aria-label="Sort tasks">
-            <option value="newest">Newest first</option>
-            <option value="oldest">Oldest first</option>
-            <option value="dueDate">Due date</option>
-            <option value="priority">Priority</option>
-            <option value="title">Title A–Z</option>
-          </select>
+          <Dropdown
+            size="sm" ariaLabel="Sort tasks"
+            value={filters.sortBy} onChange={(v) => set('sortBy', v)}
+            options={[{ value: 'newest',   label: 'Newest first' },
+                      { value: 'oldest',   label: 'Oldest first' },
+                      { value: 'dueDate',  label: 'Due date' },
+                      { value: 'priority', label: 'Priority' },
+                      { value: 'title',    label: 'Title A–Z' }]}
+          />
         )}
       </div>
 
