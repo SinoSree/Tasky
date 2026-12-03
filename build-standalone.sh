@@ -28,6 +28,7 @@ OUT=index.html
 FILES="
 src/lib/constants.js
 src/lib/storage.js
+src/lib/theme.js
 src/lib/taskUtils.js
 src/lib/supabaseConfig.js
 src/lib/supabaseClient.js
@@ -114,6 +115,8 @@ done
 cat >> "$OUT" <<'TAIL'
 
 /* ===== mount the app ===== */
+/* Before rendering, so no frame of the wrong theme is ever shown. */
+initTheme();
 createRoot(document.getElementById('root')).render(<App />);
 </script>
 </body>

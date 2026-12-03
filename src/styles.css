@@ -31,8 +31,89 @@
   --shadow-lg:0 12px 32px rgba(16,24,40,.12), 0 4px 10px rgba(16,24,40,.06);
   --ring:0 0 0 3px rgba(37,99,235,.16);
 
+  /* Semantic tokens, added so the dark theme has something to override.
+     Everything that used to be a literal colour now points at one of these. */
+  --red-border:#fecaca; --red-100:#fee2e2; --green-border:#a7f3d0;
+  --surface-blur: rgba(255,255,255,.85);
+  --overlay: rgba(17,24,39,.42);
+  --accent-glow: rgba(37,99,235,.30);
+  --glow-ring: none;
+  --card-sheen: none;
+
   --sidebar-w:252px;
   --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* 1b. DARK THEME ----------------------------------------------------------
+   Set data-theme="dark" on <html> and every colour below takes over.
+
+   The trick is that nothing else in this file changes. The whole stylesheet
+   already reads its colours from the variables above, so redefining them
+   here re-themes every screen at once — the payoff for using tokens in the
+   first place.
+
+   The grey ramp INVERTS: --gray-0 stops meaning "white" and starts meaning
+   "the darkest surface", while --gray-900 goes from near-black text to
+   near-white text. Any rule saying `color: var(--gray-900)` keeps working
+   and simply reads correctly on the other background.
+
+   The accent moves from blue to violet, and gains a glow, which is what
+   gives the dark look its depth. */
+:root[data-theme="dark"] {
+  /* Accent: violet, with a lift. */
+  --blue-50:  rgba(139,92,246,.13);
+  --blue-100: rgba(139,92,246,.20);
+  --blue-200: rgba(139,92,246,.32);
+  --blue-500:#a78bfa; --blue-600:#8b5cf6; --blue-700:#7c3aed;
+
+  /* Surfaces, darkest first. Not pure black: a slight blue-violet cast
+     stops large dark areas looking flat and muddy. */
+  --gray-0:#121218;    /* cards, panels, inputs   */
+  --gray-25:#15151c;
+  --gray-50:#1a1a22;   /* hover fills             */
+  --gray-100:#1f1f29;
+  --gray-200:#2a2a36;  /* borders                 */
+  --gray-300:#363645;  /* stronger borders        */
+
+  /* Text, dimmest first. */
+  --gray-400:#6b6b7d;
+  --gray-500:#9494a6;
+  --gray-600:#b2b2c2;
+  --gray-700:#c9c9d6;
+  --gray-800:#e2e2ec;
+  --gray-900:#f3f3f8;
+
+  /* Status colours lifted, so they stay legible on dark. */
+  --green-50: rgba(16,185,129,.14); --green-500:#34d399; --green-600:#34d399; --green-700:#6ee7b7;
+  --amber-50: rgba(245,158,11,.14); --amber-500:#fbbf24; --amber-600:#fbbf24; --amber-700:#fcd34d;
+  --red-50:   rgba(239,68,68,.14);  --red-500:#f87171;   --red-600:#f87171;   --red-700:#fca5a5;
+  --red-border: rgba(248,113,113,.32);
+  --red-100:    rgba(248,113,113,.20);
+  --green-border: rgba(52,211,153,.32);
+
+  --surface-blur: rgba(18,18,24,.82);
+  --overlay: rgba(0,0,0,.66);
+  --accent-glow: rgba(139,92,246,.45);
+
+  /* On dark, a drop shadow is nearly invisible — depth has to come from a
+     light edge along the top of a surface instead. */
+  --glow-ring: inset 0 1px 0 rgba(255,255,255,.055);
+  --card-sheen: linear-gradient(180deg, rgba(255,255,255,.035), transparent 42%);
+
+  --shadow-xs: 0 1px 2px rgba(0,0,0,.45);
+  --shadow-sm: 0 2px 6px rgba(0,0,0,.5);
+  --shadow-md: 0 8px 22px rgba(0,0,0,.55);
+  --shadow-lg: 0 20px 50px rgba(0,0,0,.65);
+  --ring: 0 0 0 3px rgba(139,92,246,.30);
+}
+
+/* The page itself, behind everything. A very soft violet bloom at the top
+   keeps a full-screen dark background from reading as a flat black slab. */
+:root[data-theme="dark"] body {
+  background:
+    radial-gradient(1100px 520px at 18% -8%, rgba(139,92,246,.10), transparent 62%),
+    radial-gradient(900px 440px at 88% 4%, rgba(56,189,248,.055), transparent 60%),
+    #0b0b0f;
 }
 
 /* 2. RESET & BASE --------------------------------------------------------- */
@@ -72,7 +153,7 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
   background: linear-gradient(135deg, var(--blue-500), var(--blue-700));
   color: #fff; font-weight: 700; font-size: 16px;
   display: grid; place-items: center;
-  box-shadow: 0 2px 8px rgba(37,99,235,.3);
+  box-shadow: 0 2px 10px var(--accent-glow);
 }
 .brand-name { font-size: 15px; font-weight: 650; color: var(--gray-900); letter-spacing: -.01em; }
 .brand-sub { font-size: 11.5px; color: var(--gray-400); }
@@ -102,7 +183,7 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
 .sidebar-alert {
   display: flex; gap: 10px; align-items: flex-start;
   margin-top: 18px; padding: 11px 12px;
-  background: var(--red-50); border: 1px solid #fecaca;
+  background: var(--red-50); border: 1px solid var(--red-border);
   border-radius: var(--radius); color: var(--red-700);
 }
 .sidebar-alert-title { font-size: 12.5px; font-weight: 650; }
@@ -119,7 +200,7 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
 .topbar {
   display: flex; align-items: center; gap: 16px;
   padding: 18px 32px; border-bottom: 1px solid var(--gray-200);
-  background: rgba(255,255,255,.85); backdrop-filter: blur(8px);
+  background: var(--surface-blur); backdrop-filter: blur(8px);
   position: sticky; top: 0; z-index: 30;
 }
 .topbar-text { flex: 1; min-width: 0; }
@@ -145,7 +226,7 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
 
 .btn-primary   { background: var(--blue-600); color: #fff; box-shadow: var(--shadow-xs); }
 .btn-primary:hover { background: var(--blue-700); }
-.btn-secondary { background: #fff; color: var(--gray-700); border-color: var(--gray-300); box-shadow: var(--shadow-xs); }
+.btn-secondary { background: var(--gray-0); color: var(--gray-700); border-color: var(--gray-300); box-shadow: var(--shadow-xs); }
 .btn-secondary:hover { background: var(--gray-50); border-color: var(--gray-400); }
 .btn-ghost     { background: transparent; color: var(--gray-600); }
 .btn-ghost:hover { background: var(--gray-100); color: var(--gray-900); }
@@ -165,7 +246,7 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
 .input {
   width: 100%; padding: 8.5px 11px;
   font-family: inherit; font-size: 13.5px; color: var(--gray-900);
-  background: #fff; border: 1px solid var(--gray-300); border-radius: var(--radius);
+  background: var(--gray-0); border: 1px solid var(--gray-300); border-radius: var(--radius);
   box-shadow: var(--shadow-xs);
   transition: border-color .14s, box-shadow .14s;
 }
@@ -211,13 +292,13 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
 /* --- Modal --- */
 .modal-overlay {
   position: fixed; inset: 0; z-index: 100;
-  background: rgba(17,24,39,.42); backdrop-filter: blur(3px);
+  background: var(--overlay); backdrop-filter: blur(3px);
   display: flex; align-items: flex-start; justify-content: center;
   padding: 7vh 16px 16px; overflow-y: auto;
   animation: fade .16s ease-out;
 }
 .modal-panel {
-  width: 100%; background: #fff;
+  width: 100%; background: var(--gray-0);
   border-radius: var(--radius-xl); box-shadow: var(--shadow-lg);
   animation: rise .2s cubic-bezier(.2,.8,.3,1);
 }
@@ -233,7 +314,7 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
 
 /* --- Panels --- */
 .panel {
-  background: #fff; border: 1px solid var(--gray-200);
+  background: var(--gray-0); border: 1px solid var(--gray-200);
   border-radius: var(--radius-lg); padding: 18px; box-shadow: var(--shadow-xs);
 }
 .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 12px; }
@@ -258,7 +339,7 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
   flex-shrink: 0; width: 18px; height: 18px; margin-top: 1px;
   display: grid; place-items: center;
   border: 1.8px solid var(--gray-300); border-radius: 50%;
-  background: #fff; color: #fff; padding: 0;
+  background: var(--gray-0); color: #fff; padding: 0;
   transition: border-color .14s, background .14s;
 }
 .check-circle:hover { border-color: var(--blue-500); }
@@ -266,7 +347,7 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
 
 /* --- Task card --- */
 .task-card {
-  background: #fff; border: 1px solid var(--gray-200); border-radius: var(--radius);
+  background: var(--gray-0); border: 1px solid var(--gray-200); border-radius: var(--radius);
   padding: 12px 13px; display: flex; flex-direction: column; gap: 8px;
   box-shadow: var(--shadow-xs); transition: box-shadow .16s, border-color .16s, transform .16s;
 }
@@ -293,7 +374,7 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
 .task-list {
   display: flex; flex-direction: column;
   border: 1px solid var(--gray-200); border-radius: var(--radius-lg);
-  overflow: hidden; background: #fff; box-shadow: var(--shadow-xs);
+  overflow: hidden; background: var(--gray-0); box-shadow: var(--shadow-xs);
 }
 .task-row {
   display: flex; align-items: center; gap: 13px;
@@ -324,7 +405,7 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
 .search-input {
   width: 100%; padding: 8.5px 11px 8.5px 34px;
   font-family: inherit; font-size: 13.5px; color: var(--gray-900);
-  background: #fff; border: 1px solid var(--gray-300); border-radius: var(--radius);
+  background: var(--gray-0); border: 1px solid var(--gray-300); border-radius: var(--radius);
   box-shadow: var(--shadow-xs); transition: border-color .14s, box-shadow .14s;
 }
 .search-input::placeholder { color: var(--gray-400); }
@@ -338,7 +419,7 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
 .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
 .stat-card {
   display: flex; align-items: flex-start; gap: 13px;
-  background: #fff; border: 1px solid var(--gray-200); border-radius: var(--radius-lg);
+  background: var(--gray-0); border: 1px solid var(--gray-200); border-radius: var(--radius-lg);
   padding: 17px; box-shadow: var(--shadow-xs); transition: box-shadow .16s, transform .16s;
 }
 .stat-card:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
@@ -382,7 +463,7 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
 .kanban-title { font-size: 13px; font-weight: 650; color: var(--gray-800); letter-spacing: -.01em; }
 .kanban-count {
   margin-left: auto; min-width: 20px; padding: 1px 7px;
-  background: #fff; border: 1px solid var(--gray-200); border-radius: 20px;
+  background: var(--gray-0); border: 1px solid var(--gray-200); border-radius: 20px;
   font-size: 11.5px; font-weight: 600; color: var(--gray-500); text-align: center;
 }
 .kanban-body { display: flex; flex-direction: column; gap: 9px; }
@@ -395,7 +476,7 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
 .kanban-item:hover .move-row, .kanban-item:focus-within .move-row { opacity: 1; max-height: 60px; }
 .move-btn {
   padding: 3px 8px; font-size: 11px; font-weight: 550;
-  background: #fff; color: var(--gray-500);
+  background: var(--gray-0); color: var(--gray-500);
   border: 1px solid var(--gray-200); border-radius: 20px; transition: all .14s;
 }
 .move-btn:hover { color: var(--blue-700); border-color: var(--blue-200); background: var(--blue-50); }
@@ -413,7 +494,7 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
 .cal-cell {
   display: flex; flex-direction: column; align-items: center; gap: 5px;
   min-height: 62px; padding: 7px 4px;
-  background: #fff; border: 1px solid var(--gray-200); border-radius: var(--radius-sm);
+  background: var(--gray-0); border: 1px solid var(--gray-200); border-radius: var(--radius-sm);
   transition: background .13s, border-color .13s;
 }
 .cal-cell:hover { background: var(--gray-50); border-color: var(--gray-300); }
@@ -444,11 +525,11 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
   transition: transform .14s, box-shadow .14s;
 }
 .swatch:hover { transform: scale(1.1); }
-.swatch.is-active { border-color: #fff; box-shadow: 0 0 0 2px var(--gray-900); }
+.swatch.is-active { border-color: var(--gray-0); box-shadow: 0 0 0 2px var(--gray-900); }
 .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(214px, 1fr)); gap: 11px; }
 .cat-card {
   display: flex; align-items: center; gap: 11px;
-  padding: 13px; background: #fff;
+  padding: 13px; background: var(--gray-0);
   border: 1px solid var(--gray-200); border-radius: var(--radius);
   box-shadow: var(--shadow-xs); transition: box-shadow .16s;
 }
@@ -478,10 +559,10 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
   .sidebar {
     position: fixed; top: 0; left: 0; height: 100vh;
     transform: translateX(-100%); transition: transform .24s cubic-bezier(.2,.8,.3,1);
-    box-shadow: var(--shadow-lg); background: #fff;
+    box-shadow: var(--shadow-lg); background: var(--gray-0);
   }
   .sidebar.is-open { transform: translateX(0); }
-  .sidebar-backdrop { display: block; position: fixed; inset: 0; z-index: 39; background: rgba(17,24,39,.4); }
+  .sidebar-backdrop { display: block; position: fixed; inset: 0; z-index: 39; background: var(--overlay); }
   .menu-btn { display: inline-grid; }
   .topbar { padding: 14px 18px; }
   .page { padding: 18px 18px 48px; }
@@ -515,7 +596,7 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
 }
 .auth-card {
   width: 100%; max-width: 396px;
-  background: #fff; border: 1px solid var(--gray-200);
+  background: var(--gray-0); border: 1px solid var(--gray-200);
   border-radius: var(--radius-xl); padding: 30px 28px 26px;
   box-shadow: var(--shadow-lg);
 }
@@ -541,8 +622,8 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
   padding: 10px 12px; margin-bottom: 14px;
   border-radius: var(--radius); font-size: 12.5px; line-height: 1.45;
 }
-.auth-msg-error { background: var(--red-50);   color: var(--red-700);   border: 1px solid #fecaca; }
-.auth-msg-ok    { background: var(--green-50); color: var(--green-700); border: 1px solid #a7f3d0; }
+.auth-msg-error { background: var(--red-50);   color: var(--red-700);   border: 1px solid var(--red-border); }
+.auth-msg-ok    { background: var(--green-50); color: var(--green-700); border: 1px solid var(--green-border); }
 
 .auth-demo-note {
   margin-top: 6px; padding: 11px 12px;
@@ -561,7 +642,7 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
 .sync-error {
   display: flex; align-items: center; gap: 10px;
   margin: 14px 32px -6px; padding: 10px 12px;
-  background: var(--red-50); border: 1px solid #fecaca;
+  background: var(--red-50); border: 1px solid var(--red-border);
   border-radius: var(--radius); color: var(--red-700); font-size: 12.5px;
 }
 .sync-error span { flex: 1; }
@@ -571,7 +652,7 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
   display: inline-grid; place-items: center; flex-shrink: 0;
   border-radius: 50%; color: #fff;
   font-weight: 650; letter-spacing: .01em; line-height: 1;
-  box-shadow: 0 0 0 2px #fff;
+  box-shadow: 0 0 0 2px var(--gray-0);
   user-select: none;
 }
 .avatar-empty {
@@ -598,7 +679,7 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
 
 .user-pop {
   position: absolute; bottom: calc(100% + 6px); left: 0; right: 0;
-  background: #fff; border: 1px solid var(--gray-200);
+  background: var(--gray-0); border: 1px solid var(--gray-200);
   border-radius: var(--radius); box-shadow: var(--shadow-lg);
   padding: 11px 12px; z-index: 50;
   animation: rise .16s cubic-bezier(.2,.8,.3,1);
@@ -610,10 +691,10 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
   display: flex; align-items: center; gap: 6px;
   width: 100%; margin-top: 10px; padding: 7px 9px;
   background: var(--red-50); color: var(--red-700);
-  border: 1px solid #fecaca; border-radius: var(--radius-sm);
+  border: 1px solid var(--red-border); border-radius: var(--radius-sm);
   font-size: 12.5px; font-weight: 600; transition: background .14s;
 }
-.user-pop-signout:hover { background: #fee2e2; }
+.user-pop-signout:hover { background: var(--red-100); }
 
 @media (max-width: 1100px) { .task-row-assignee { display: none; } }
 @media (max-width: 760px)  { .sync-error { margin: 12px 18px -4px; } }
@@ -687,3 +768,110 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
    beside it. (.auth-screen is a flex row by default.) */
 .auth-screen { flex-direction: column; gap: 14px; }
 .auth-screen .foot-note { text-align: center; max-width: 396px; }
+
+/* DARK THEME — depth and glow ---------------------------------------------
+   Tokens alone give a dark app, not a *good* one. On a dark background a
+   drop shadow barely registers, so surfaces need a light top edge and a
+   faint sheen to read as raised. These rules only apply in dark mode. */
+
+:root[data-theme="dark"] {
+  color-scheme: dark;   /* themes scrollbars and native controls too */
+}
+
+/* Panels, cards and popovers: faint top-edge highlight plus a sheen. */
+:root[data-theme="dark"] .panel,
+:root[data-theme="dark"] .task-card,
+:root[data-theme="dark"] .stat-card,
+:root[data-theme="dark"] .cat-card,
+:root[data-theme="dark"] .auth-card,
+:root[data-theme="dark"] .modal-panel,
+:root[data-theme="dark"] .user-pop,
+:root[data-theme="dark"] .cal-panel,
+:root[data-theme="dark"] .kanban-col {
+  background-image: var(--card-sheen);
+  box-shadow: var(--glow-ring), var(--shadow-sm);
+}
+
+:root[data-theme="dark"] .task-card:hover,
+:root[data-theme="dark"] .cat-card:hover {
+  box-shadow: var(--glow-ring), var(--shadow-md);
+  border-color: var(--gray-300);
+}
+
+/* The sidebar sits deeper than the content, as in the reference. */
+:root[data-theme="dark"] .sidebar {
+  background: #0d0d12;
+  border-right-color: var(--gray-200);
+}
+:root[data-theme="dark"] .app { background: transparent; }
+:root[data-theme="dark"] .topbar { background: var(--surface-blur); }
+
+/* The active nav item glows rather than merely tinting. */
+:root[data-theme="dark"] .nav-item.is-active {
+  background: var(--blue-50);
+  box-shadow: inset 0 0 0 1px rgba(139,92,246,.30), 0 0 22px -6px var(--accent-glow);
+}
+
+/* Primary actions get a lift, which is most of the reference's character. */
+:root[data-theme="dark"] .btn-primary {
+  background: linear-gradient(180deg, var(--blue-500), var(--blue-600));
+  box-shadow: 0 1px 0 rgba(255,255,255,.14) inset, 0 6px 18px -6px var(--accent-glow);
+}
+:root[data-theme="dark"] .btn-primary:hover {
+  background: linear-gradient(180deg, var(--blue-500), var(--blue-700));
+  box-shadow: 0 1px 0 rgba(255,255,255,.16) inset, 0 8px 24px -6px var(--accent-glow);
+}
+:root[data-theme="dark"] .brand-mark,
+:root[data-theme="dark"] .brand-mark-lg {
+  background: linear-gradient(160deg, var(--blue-500), var(--blue-700));
+}
+
+/* Inputs recede instead of standing out, as dark UIs expect. */
+:root[data-theme="dark"] .input,
+:root[data-theme="dark"] .select,
+:root[data-theme="dark"] .textarea,
+:root[data-theme="dark"] .search-box {
+  background: #0f0f15;
+  border-color: var(--gray-200);
+}
+:root[data-theme="dark"] .input:focus,
+:root[data-theme="dark"] .select:focus,
+:root[data-theme="dark"] .textarea:focus {
+  background: #11111a;
+  border-color: var(--blue-500);
+}
+
+/* Status chips become solid pills, the clearest borrowing from the
+   reference. The dot is dropped — the fill already carries the meaning. */
+:root[data-theme="dark"] .badge {
+  border: none; font-weight: 650; letter-spacing: .015em;
+}
+:root[data-theme="dark"] .badge-dot { display: none; }
+:root[data-theme="dark"] .badge-todo        { background: rgba(148,148,166,.20); color: #cfcfdd; }
+:root[data-theme="dark"] .badge-in-progress { background: linear-gradient(135deg, #7c3aed, #6d28d9); color: #fff; }
+:root[data-theme="dark"] .badge-done        { background: linear-gradient(135deg, #0ea5e9, #06b6d4); color: #00222b; }
+:root[data-theme="dark"] .badge-high        { background: rgba(248,113,113,.18); color: #fca5a5; }
+:root[data-theme="dark"] .badge-medium      { background: rgba(251,191,36,.16); color: #fcd34d; }
+:root[data-theme="dark"] .badge-low         { background: rgba(52,211,153,.16); color: #6ee7b7; }
+
+/* The progress bar reads as light on dark, and its segments glow. */
+:root[data-theme="dark"] .progress-track { background: var(--gray-100); }
+:root[data-theme="dark"] .seg-in-progress { box-shadow: 0 0 16px -2px var(--accent-glow); }
+
+/* Avatars need a ring against the darker surface to stay distinct. */
+:root[data-theme="dark"] .avatar { box-shadow: 0 0 0 2px #0d0d12; }
+
+/* Icon buttons: invisible until hovered, like the reference's "..." menus. */
+:root[data-theme="dark"] .icon-btn:hover { background: var(--gray-100); }
+
+/* THEME TOGGLE ------------------------------------------------------------ */
+.theme-toggle {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 8px 10px; margin-bottom: 8px;
+  background: transparent; border: 1px solid var(--gray-200);
+  border-radius: var(--radius); color: var(--gray-600);
+  font-size: 12.5px; font-weight: 550;
+  transition: background .14s, color .14s, border-color .14s;
+}
+.theme-toggle:hover { background: var(--gray-50); color: var(--gray-900); }
+.theme-toggle .icon { flex: none; }

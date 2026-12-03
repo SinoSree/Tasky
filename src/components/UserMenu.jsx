@@ -7,6 +7,7 @@ import Avatar from './Avatar.jsx';
 import Icon from './Icon.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useTasks } from '../context/TaskContext.jsx';
+import { readTheme, applyTheme } from '../lib/theme.js';
 
 export default function UserMenu() {
   // Two different "modes" meet here, and confusing them shows the user the
@@ -18,6 +19,12 @@ export default function UserMenu() {
   const { displayName, user, signOut, mode: authMode } = useAuth();
   const { mode: storageMode } = useTasks();
   const [open, setOpen] = useState(false);
+
+  // Read once, on first render. After that this component owns the value,
+  // and applyTheme keeps the document and localStorage in step with it.
+  const [theme, setTheme] = useState(readTheme);
+
+  const toggleTheme = () => setTheme(applyTheme(theme === 'dark' ? 'light' : 'dark'));
 
   const accountLabel =
     authMode === 'api'   ? 'Verified account' :
@@ -39,6 +46,12 @@ export default function UserMenu() {
           </button>
         </div>
       )}
+
+      <button className="theme-toggle" onClick={toggleTheme}
+              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>
+        <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={15} />
+        <span>{theme === 'dark' ? 'Light theme' : 'Dark theme'}</span>
+      </button>
 
       <button className="user-trigger" onClick={() => setOpen((o) => !o)}
               aria-expanded={open} aria-label="Account menu">
