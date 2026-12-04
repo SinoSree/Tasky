@@ -11,8 +11,9 @@
    Every colour, radius and shadow is a CSS variable. Change the blue in one
    place here and the whole app follows. */
 :root {
-  --blue-50:#eff6ff; --blue-100:#dbeafe; --blue-200:#bfdbfe;
-  --blue-500:#3b82f6; --blue-600:#2563eb; --blue-700:#1d4ed8;
+  /* The accent is violet in both themes — same design, different light. */
+  --blue-50:#f5f3ff; --blue-100:#ede9fe; --blue-200:#ddd6fe;
+  --blue-500:#8b5cf6; --blue-600:#7c3aed; --blue-700:#6d28d9;
 
   --gray-0:#ffffff;  --gray-25:#fcfcfd; --gray-50:#f9fafb; --gray-100:#f3f4f6;
   --gray-200:#e8eaee; --gray-300:#d6d9e0; --gray-400:#9ca3af;
@@ -29,16 +30,23 @@
   --shadow-sm:0 1px 3px rgba(16,24,40,.07), 0 1px 2px rgba(16,24,40,.04);
   --shadow-md:0 4px 12px rgba(16,24,40,.07), 0 2px 4px rgba(16,24,40,.04);
   --shadow-lg:0 12px 32px rgba(16,24,40,.12), 0 4px 10px rgba(16,24,40,.06);
-  --ring:0 0 0 3px rgba(37,99,235,.16);
+  --ring:0 0 0 3px rgba(124,58,237,.17);
 
   /* Semantic tokens, added so the dark theme has something to override.
      Everything that used to be a literal colour now points at one of these. */
   --red-border:#fecaca; --red-100:#fee2e2; --green-border:#a7f3d0;
   --surface-blur: rgba(255,255,255,.85);
   --overlay: rgba(17,24,39,.42);
-  --accent-glow: rgba(37,99,235,.30);
-  --glow-ring: none;
-  --card-sheen: none;
+  --accent-glow: rgba(124,58,237,.30);
+  /* On white, depth comes from a bright top edge and the faintest violet
+     wash — the same idea as dark mode, inverted. */
+  --glow-ring: inset 0 1px 0 rgba(255,255,255,.9);
+  --card-sheen: linear-gradient(180deg, rgba(124,58,237,.035), transparent 46%);
+
+  --sidebar-bg:#fbfaff;
+  --input-bg:#ffffff; --input-bg-focus:#ffffff;
+  --avatar-ring: var(--gray-0);
+  --nav-active-edge: rgba(124,58,237,.17);
 
   --sidebar-w:252px;
   --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -91,6 +99,11 @@
   --red-100:    rgba(248,113,113,.20);
   --green-border: rgba(52,211,153,.32);
 
+  --sidebar-bg:#0d0d12;
+  --input-bg:#0f0f15; --input-bg-focus:#11111a;
+  --avatar-ring:#0d0d12;
+  --nav-active-edge: rgba(139,92,246,.30);
+
   --surface-blur: rgba(18,18,24,.82);
   --overlay: rgba(0,0,0,.66);
   --accent-glow: rgba(139,92,246,.45);
@@ -109,6 +122,16 @@
 
 /* The page itself, behind everything. A very soft violet bloom at the top
    keeps a full-screen dark background from reading as a flat black slab. */
+/* The page behind everything. A barely-there violet bloom at the top stops
+   a full screen of one colour reading as a flat slab — the same trick in
+   both themes, just far softer on white. */
+:root:not([data-theme="dark"]) body {
+  background:
+    radial-gradient(1100px 520px at 18% -8%, rgba(124,58,237,.055), transparent 62%),
+    radial-gradient(900px 440px at 88% 4%, rgba(14,165,233,.035), transparent 60%),
+    #fdfdff;
+}
+
 :root[data-theme="dark"] body {
   background:
     radial-gradient(1100px 520px at 18% -8%, rgba(139,92,246,.10), transparent 62%),
@@ -769,100 +792,88 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
 .auth-screen { flex-direction: column; gap: 14px; }
 .auth-screen .foot-note { text-align: center; max-width: 396px; }
 
-/* DARK THEME — depth and glow ---------------------------------------------
-   Tokens alone give a dark app, not a *good* one. On a dark background a
-   drop shadow barely registers, so surfaces need a light top edge and a
-   faint sheen to read as raised. These rules only apply in dark mode. */
+/* DEPTH AND GLOW — shared by both themes -----------------------------------
+   These rules are written once. Every value they use is a token, and the
+   tokens differ per theme, so light and dark end up as the SAME design
+   rendered in different light — not two designs that drifted apart.
 
-:root[data-theme="dark"] {
-  color-scheme: dark;   /* themes scrollbars and native controls too */
-}
+   The idea each rule expresses:
+     surfaces     a bright top edge plus a faint wash, so cards read raised
+     accents      violet, with a glow around the thing you are meant to click
+     badges       solid pills, the fill carrying the meaning
+   What changes between themes is only how bright each of those is. */
 
-/* Panels, cards and popovers: faint top-edge highlight plus a sheen. */
-:root[data-theme="dark"] .panel,
-:root[data-theme="dark"] .task-card,
-:root[data-theme="dark"] .stat-card,
-:root[data-theme="dark"] .cat-card,
-:root[data-theme="dark"] .auth-card,
-:root[data-theme="dark"] .modal-panel,
-:root[data-theme="dark"] .user-pop,
-:root[data-theme="dark"] .cal-panel,
-:root[data-theme="dark"] .kanban-col {
+:root[data-theme="dark"] { color-scheme: dark; }
+:root:not([data-theme="dark"]) { color-scheme: light; }
+
+/* Panels, cards and popovers. */
+.panel, .task-card, .stat-card, .cat-card, .auth-card,
+.modal-panel, .user-pop, .cal-panel, .kanban-col {
   background-image: var(--card-sheen);
   box-shadow: var(--glow-ring), var(--shadow-sm);
 }
 
-:root[data-theme="dark"] .task-card:hover,
-:root[data-theme="dark"] .cat-card:hover {
+.task-card:hover, .cat-card:hover {
   box-shadow: var(--glow-ring), var(--shadow-md);
   border-color: var(--gray-300);
 }
 
-/* The sidebar sits deeper than the content, as in the reference. */
-:root[data-theme="dark"] .sidebar {
-  background: #0d0d12;
-  border-right-color: var(--gray-200);
-}
-:root[data-theme="dark"] .app { background: transparent; }
-:root[data-theme="dark"] .topbar { background: var(--surface-blur); }
+/* The sidebar sits apart from the content in both themes: deeper in dark,
+   a shade cooler than white in light. */
+.sidebar { background: var(--sidebar-bg); }
+.app { background: transparent; }
+.topbar { background: var(--surface-blur); backdrop-filter: blur(8px); }
 
 /* The active nav item glows rather than merely tinting. */
-:root[data-theme="dark"] .nav-item.is-active {
+.nav-item.is-active {
   background: var(--blue-50);
-  box-shadow: inset 0 0 0 1px rgba(139,92,246,.30), 0 0 22px -6px var(--accent-glow);
+  box-shadow: inset 0 0 0 1px var(--nav-active-edge), 0 0 22px -6px var(--accent-glow);
 }
 
-/* Primary actions get a lift, which is most of the reference's character. */
-:root[data-theme="dark"] .btn-primary {
+/* Primary actions get a lift — most of the reference's character. */
+.btn-primary {
   background: linear-gradient(180deg, var(--blue-500), var(--blue-600));
-  box-shadow: 0 1px 0 rgba(255,255,255,.14) inset, 0 6px 18px -6px var(--accent-glow);
+  box-shadow: 0 1px 0 rgba(255,255,255,.18) inset, 0 6px 18px -6px var(--accent-glow);
 }
-:root[data-theme="dark"] .btn-primary:hover {
+.btn-primary:hover {
   background: linear-gradient(180deg, var(--blue-500), var(--blue-700));
-  box-shadow: 0 1px 0 rgba(255,255,255,.16) inset, 0 8px 24px -6px var(--accent-glow);
+  box-shadow: 0 1px 0 rgba(255,255,255,.2) inset, 0 8px 24px -6px var(--accent-glow);
 }
-:root[data-theme="dark"] .brand-mark,
-:root[data-theme="dark"] .brand-mark-lg {
+.brand-mark, .brand-mark-lg {
   background: linear-gradient(160deg, var(--blue-500), var(--blue-700));
 }
 
-/* Inputs recede instead of standing out, as dark UIs expect. */
-:root[data-theme="dark"] .input,
-:root[data-theme="dark"] .select,
-:root[data-theme="dark"] .textarea,
-:root[data-theme="dark"] .search-box {
-  background: #0f0f15;
-  border-color: var(--gray-200);
+/* Fields sit slightly back from the surface they are on. */
+.input, .select, .textarea, .search-box, .dropdown-trigger {
+  background: var(--input-bg);
 }
-:root[data-theme="dark"] .input:focus,
-:root[data-theme="dark"] .select:focus,
-:root[data-theme="dark"] .textarea:focus {
-  background: #11111a;
+.input:focus, .select:focus, .textarea:focus {
+  background: var(--input-bg-focus);
   border-color: var(--blue-500);
 }
 
-/* Status chips become solid pills, the clearest borrowing from the
-   reference. The dot is dropped — the fill already carries the meaning. */
-:root[data-theme="dark"] .badge {
-  border: none; font-weight: 650; letter-spacing: .015em;
-}
-:root[data-theme="dark"] .badge-dot { display: none; }
-:root[data-theme="dark"] .badge-todo        { background: rgba(148,148,166,.20); color: #cfcfdd; }
-:root[data-theme="dark"] .badge-in-progress { background: linear-gradient(135deg, #7c3aed, #6d28d9); color: #fff; }
-:root[data-theme="dark"] .badge-done        { background: linear-gradient(135deg, #0ea5e9, #06b6d4); color: #00222b; }
-:root[data-theme="dark"] .badge-high        { background: rgba(248,113,113,.18); color: #fca5a5; }
-:root[data-theme="dark"] .badge-medium      { background: rgba(251,191,36,.16); color: #fcd34d; }
-:root[data-theme="dark"] .badge-low         { background: rgba(52,211,153,.16); color: #6ee7b7; }
+/* Status and priority become solid pills. The dot is gone — the fill
+   already carries the meaning. The soft tints below read as pale washes in
+   light and as glows in dark, because the tokens differ. */
+.badge { border: none; font-weight: 650; letter-spacing: .015em; }
+.badge-dot { display: none; }
 
-/* The progress bar reads as light on dark, and its segments glow. */
+.badge-todo        { background: var(--gray-100); color: var(--gray-600); }
+.badge-in-progress { background: linear-gradient(135deg, #7c3aed, #6d28d9); color: #fff; }
+.badge-done        { background: linear-gradient(135deg, #0ea5e9, #06b6d4); color: #04323d; }
+.badge-high        { background: var(--red-50);   color: var(--red-700); }
+.badge-medium      { background: var(--amber-50); color: var(--amber-700); }
+.badge-low         { background: var(--green-50); color: var(--green-700); }
+
+/* The in-progress run of the progress bar glows, like the nav item. */
+.seg-in-progress { box-shadow: 0 0 16px -2px var(--accent-glow); }
 :root[data-theme="dark"] .progress-track { background: var(--gray-100); }
-:root[data-theme="dark"] .seg-in-progress { box-shadow: 0 0 16px -2px var(--accent-glow); }
 
-/* Avatars need a ring against the darker surface to stay distinct. */
-:root[data-theme="dark"] .avatar { box-shadow: 0 0 0 2px #0d0d12; }
+/* Avatars need a ring against whatever is behind them. */
+.avatar { box-shadow: 0 0 0 2px var(--avatar-ring); }
 
-/* Icon buttons: invisible until hovered, like the reference's "..." menus. */
-:root[data-theme="dark"] .icon-btn:hover { background: var(--gray-100); }
+/* Icon buttons stay invisible until hovered. */
+.icon-btn:hover { background: var(--gray-100); }
 
 /* THEME TOGGLE ------------------------------------------------------------ */
 .theme-toggle {
@@ -928,7 +939,6 @@ button { font-family: inherit; font-size: inherit; cursor: pointer; }
    "current" row however you are driving it. */
 .dropdown-option.is-active { background: var(--gray-100); color: var(--gray-900); }
 
-:root[data-theme="dark"] .dropdown-trigger { background: #0f0f15; }
 :root[data-theme="dark"] .dropdown-menu {
   background: #16161e;
   background-image: var(--card-sheen);
